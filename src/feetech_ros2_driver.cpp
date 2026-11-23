@@ -34,7 +34,12 @@ CallbackReturn FeetechHardwareInterface::on_init(const hardware_interface::Hardw
     return CallbackReturn::ERROR;
   }
 
-  if (configure_joints_(yaml_by_id) != CallbackReturn::SUCCESS) {
+  // EEPROM writes that change a value take up to ~40 ms to be acknowledged (measured on STS3215).
+  const auto runtime_timeout = communication_protocol_->timeout();
+  communication_protocol_->set_timeout(std::chrono::milliseconds(100));
+  const auto configured = configure_joints_(yaml_by_id);
+  communication_protocol_->set_timeout(runtime_timeout);
+  if (configured != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
 
@@ -151,7 +156,7 @@ CallbackReturn FeetechHardwareInterface::configure_joints_(const JointIdConfigMa
         const auto result = communication_protocol_->write(
             joint_ids_[i], address, std::experimental::make_array(static_cast<uint8_t>(std::stoi(param_it->second))));
         if (!result) {
-          spdlog::error("FeetechHardwareInterface::configure_joints_ -> {}", result.error());
+          spdlog::error("Joint {} (id {}), parameter {}: {}", joint_name, id, parameter_name, result.error());
           return CallbackReturn::ERROR;
         }
       }
@@ -167,7 +172,7 @@ CallbackReturn FeetechHardwareInterface::configure_joints_(const JointIdConfigMa
         feetech_driver::to_sts(&buf[0], &buf[1], std::stoi(param_it->second));
         const auto result = communication_protocol_->write(joint_ids_[i], address, buf);
         if (!result) {
-          spdlog::error("FeetechHardwareInterface::configure_joints_ -> {}", result.error());
+          spdlog::error("Joint {} (id {}), parameter {}: {}", joint_name, id, parameter_name, result.error());
           return CallbackReturn::ERROR;
         }
       }
@@ -182,7 +187,7 @@ CallbackReturn FeetechHardwareInterface::configure_joints_(const JointIdConfigMa
         feetech_driver::to_sts(&buf[0], &buf[1], value);
         const auto result = communication_protocol_->write(joint_ids_[i], address, buf);
         if (!result) {
-          spdlog::error("FeetechHardwareInterface::configure_joints_ -> {}", result.error());
+          spdlog::error("Joint {} (id {}), parameter {}: {}", joint_name, id, parameter_name, result.error());
           return CallbackReturn::ERROR;
         }
       }

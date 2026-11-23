@@ -28,6 +28,9 @@ class CommunicationProtocol {
  public:
   explicit CommunicationProtocol(std::unique_ptr<SerialPort> /*serial_port*/);
 
+  [[nodiscard]] std::chrono::milliseconds timeout() const noexcept { return serial_port_->timeout(); }
+  void set_timeout(std::chrono::milliseconds timeout) noexcept { serial_port_->set_timeout(timeout); }
+
   Result ping(int id);
 
   Result write_position(uint8_t id, int position, int speed, int acceleration);

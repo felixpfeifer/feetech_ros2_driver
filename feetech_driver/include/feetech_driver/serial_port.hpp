@@ -21,6 +21,9 @@ class SerialPort {
   Result flashInputBuffer() noexcept;
   Result flashOutputBuffer() noexcept;
 
+  [[nodiscard]] std::chrono::milliseconds timeout() const noexcept { return timeout_; }
+  void set_timeout(std::chrono::milliseconds timeout) noexcept { timeout_ = timeout; }
+
   Result read_byte(uint8_t* byte) {
     try {
       port_.ReadByte(*byte, static_cast<std::size_t>(timeout_.count()));
@@ -66,7 +69,7 @@ class SerialPort {
  private:
   [[nodiscard]] Result check_port() const noexcept;
   std::string dev_;
-  std::chrono::milliseconds timeout_ = std::chrono::milliseconds(5);
+  std::chrono::milliseconds timeout_ = std::chrono::milliseconds(50);
   LibSerial::SerialPort port_;
 };
 }  // namespace feetech_driver
