@@ -1,6 +1,7 @@
 #include <fmt/ranges.h>
 
 #include <algorithm>
+#include <exception>
 #include <feetech_driver/common.hpp>
 #include <feetech_driver/communication_protocol.hpp>
 #include <feetech_ros2_driver/feetech_ros2_driver.hpp>
@@ -25,7 +26,7 @@ CallbackReturn FeetechHardwareInterface::on_init(const hardware_interface::Hardw
     return CallbackReturn::ERROR;
   }
 
-  if (init_transport_() != CallbackReturn::SUCCESS) {
+  if (init_transport_() != CallbackReturn::SUCCESS || load_motion_profile_() != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
 
@@ -68,6 +69,28 @@ CallbackReturn FeetechHardwareInterface::init_transport_() {
 
   communication_protocol_ = std::make_unique<feetech_driver::CommunicationProtocol>(std::move(serial_port));
 
+  return CallbackReturn::SUCCESS;
+}
+
+CallbackReturn FeetechHardwareInterface::load_motion_profile_() {
+  for (const auto& [parameter_name, value, max_value] :
+       {std::tuple{"goal_speed", &goal_speed_, 32767}, {"goal_acceleration", &goal_acceleration_, 254}}) {
+    const auto it = info_.hardware_parameters.find(parameter_name);
+    if (it == info_.hardware_parameters.end() || it->second.empty()) {
+      continue;
+    }
+    try {
+      *value = std::stoi(it->second);
+    } catch (const std::exception&) {
+      *value = -1;
+    }
+    if (*value < 0 || *value > max_value) {
+      spdlog::error("Hardware parameter [{}] must be an integer in [0, {}], got '{}'", parameter_name, max_value,
+                    it->second);
+      return CallbackReturn::ERROR;
+    }
+  }
+  spdlog::info("Position writes use goal speed {} and acceleration {}", goal_speed_, goal_acceleration_);
   return CallbackReturn::SUCCESS;
 }
 
@@ -292,8 +315,8 @@ hardware_interface::return_type FeetechHardwareInterface::write(const rclcpp::Ti
     if (!info_.joints[i].command_interfaces.empty()) {
       commanded_joint_ids.push_back(joint_ids_[i]);
       commanded_positions.push_back(feetech_driver::from_radians(hw_positions_[i]) + feetech_driver::kStsMidpoint);
-      commanded_speeds.push_back(2400);       // Default speed
-      commanded_accelerations.push_back(50);  // Default acceleration
+      commanded_speeds.push_back(goal_speed_);
+      commanded_accelerations.push_back(goal_acceleration_);
     }
   }
 

@@ -10,6 +10,8 @@ The feetech system interface has a few `ros2_control` urdf tags to customize its
 
 * `usb_port` (required). Example: `<param name="usb_port">/dev/ttyUSB0</param>`.
 * `joint_config_file` (optional): Path to a YAML file with per-joint parameters. If omitted, only URDF params are used (backward-compatible). See [YAML Joint Configuration](#yaml-joint-configuration-file) below.
+* `goal_speed` (optional, default `2400`): Goal speed in steps/s sent with every position write (0–32767).
+* `goal_acceleration` (optional, default `50`): Acceleration in units of 100 steps/s² sent with every position write (0–254). It overrides the per-joint `acceleration` register on every cycle.
 
 #### Per-joint Parameters
 

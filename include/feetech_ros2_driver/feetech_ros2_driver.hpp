@@ -50,8 +50,12 @@ class FeetechHardwareInterface : public hardware_interface::SystemInterface {
   std::vector<uint8_t> previous_hw_positions_;
 
   std::vector<uint8_t> joint_ids_;
+  // Motion profile sent with every position write (Feetech units: steps/s and 100 steps/s^2).
+  int goal_speed_ = 2400;
+  int goal_acceleration_ = 50;
 
   CallbackReturn init_transport_();
+  CallbackReturn load_motion_profile_();
   CallbackReturn load_yaml_config_and_warn_(JointIdConfigMap& out_yaml);
   CallbackReturn configure_joints_(const JointIdConfigMap& yaml_by_id);
   CallbackReturn validate_model_series_();
